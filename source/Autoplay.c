@@ -43,7 +43,7 @@ HOOK_INIT(SetCheating);
 void SetCheating_hook(void* thisTrackWatcher, bool cheating) {
     bool autoplay = (get_plugin_var("autoplay") != 0);
 
-    HOOK_CONTINUE(SetCheating, void (*)(void*, bool), thisTrackWatcher, autoplay);
+    HOOK_CONTINUE(SetCheating, void (*)(void*, bool), thisTrackWatcher, cheating || autoplay);
     return;
 }
 
@@ -55,7 +55,9 @@ HOOK_INIT(RBVocalPlayerRestart);
 void RBVocalPlayerRestart_hook(void* thisRBVocalPlayer, float time, void* song) {
     bool autoplay = (get_plugin_var("autoplay") != 0);
 
-    SetAutoplay(thisRBVocalPlayer, autoplay);
+    if (autoplay) {
+        SetAutoplay(thisRBVocalPlayer, true);
+    }
 
     HOOK_CONTINUE(RBVocalPlayerRestart, void (*)(void*, float, void*), thisRBVocalPlayer, time, song);
     return;
