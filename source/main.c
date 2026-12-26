@@ -24,6 +24,7 @@
 #include "sorthooks.h"
 #include "DTAFuncs.h"
 #include "Autoplay.h"
+#include "Camera.h"
 #include "rb4/data.h"
 #include "rb4/songmetadata.h"
 #include "rb4/gemsmasher.h"
@@ -511,6 +512,7 @@ bool DoSetColor_hook(void* component, void* proppath, void* propinfo, Color* col
     Color newcolory;
     Color newcolorb;
     Color newcoloro;
+    Color newcolorod;
 
     //none
     if (
@@ -579,11 +581,11 @@ bool DoSetColor_hook(void* component, void* proppath, void* propinfo, Color* col
     }
     //OD
     if ((red == 193) && (green == 176) && (blue == 147)) {
-        newcoloro.r = (float)get_plugin_var("gemcolodr") / 255;
-        newcoloro.g = (float)get_plugin_var("gemcolodg") / 255;
-        newcoloro.b = (float)get_plugin_var("gemcolodb") / 255;
-        newcoloro.a = 1.0;
-        return HOOK_CONTINUE(DoSetColor, bool(*)(void*, void*, void*, Color*, Color*, bool), component, proppath, propinfo, color, &newcoloro, param_6);
+        newcolorod.r = (float)get_plugin_var("gemcolodr") / 255;
+        newcolorod.g = (float)get_plugin_var("gemcolodg") / 255;
+        newcolorod.b = (float)get_plugin_var("gemcolodb") / 255;
+        newcolorod.a = 1.0;
+        return HOOK_CONTINUE(DoSetColor, bool(*)(void*, void*, void*, Color*, Color*, bool), component, proppath, propinfo, color, &newcolorod, param_6);
     }
     return HOOK_CONTINUE(DoSetColor, bool(*)(void*, void*, void*, Color*, Color*, bool), component, proppath, propinfo, color, toset, param_6);
 }
@@ -685,16 +687,6 @@ float GetPadExtraLag_hook(JoypadType JoypadType, LagContext LagContext) {
     return 1.0;
 }
 
-void(*ApplyCameraShake)(long, void*, void*, void*);
-HOOK_INIT(ApplyCameraShake);
-void ApplyCameraShake_hook(long param_1, void* param_2, void* param_3, void* param_4) {
-    bool noshake = (get_plugin_var("noshake") != 0);
-    if (noshake)
-        return;
-    HOOK_CONTINUE(ApplyCameraShake, void (*)(long, void*, void*, void*), param_1, param_2, param_3, param_4);
-    return;
-}
-
 //bool(*InSlopWindow)(void*, float, float);
 //HOOK_INIT(InSlopWindow);
 //bool InSlopWindow_hook(void* param_1, float param_2, float param_3) {
@@ -753,22 +745,24 @@ void ApplyCameraShake_hook(long param_1, void* param_2, void* param_3, void* par
 //    return This->StubPtr;
 //}
 
-bool(*IsEmoteCamGroup)(void*);
-HOOK_INIT(IsEmoteCamGroup);
-bool IsEmoteCamGroup_hook(void* param_1) {
-    int force = get_plugin_var("player_intros");
-    if (force == 1)
-        return true;
-    //HOOK_CONTINUE doesn't work here so I just copied the ghidra pseudocode
-    //this sucks - LX
-    if (*(char*)(param_1 + 0x8990) == '\0') {
-        return false;
-    }
-    if (*(char*)(param_1 + 0x8991) != '\0') {
-        return false;
-    }
-    return *(char*)(param_1 + 0xb54) != '\0';
-}
+//typedef struct _Vector2 {
+//    float x;
+//    float y;
+//} Vector2;
+
+//typedef struct _Rect {
+//    float x;
+//    float y;
+//    float w;
+//    float h;
+//} Rect;
+
+//void(*DrawText2D)(void*, char*, Vector2*, void*, Rect*, Vector2*);
+//HOOK_INIT(DrawText2D);
+//void DrawText2D_hook(void* rndcontext, char* text, Vector2* posa, void* textparams, Rect* rect, Vector2* posb) {
+//    HOOK_CONTINUE(DrawText2D, void (*)(void*, char*, Vector2*, void*, Rect*, Vector2*), rndcontext, text, posa, textparams, rect, posb);
+//    return;
+//}
 
 int32_t attr_public module_start(size_t argc, const void *args)
 {
@@ -797,14 +791,14 @@ int32_t attr_public module_start(size_t argc, const void *args)
     DoSetColor = (void*)(base_address + 0x001a7320);
     DataExecuteString = (void*)(base_address + 0x0021f0e0);
     GetPadExtraLag = (void*)(base_address + 0x003901f0);
-    ApplyCameraShake = (void*)(base_address + 0x0104c480);
     //InSlopWindow = (void*)(base_address + 0x01230e30);
-    IsEmoteCamGroup = (void*)(base_address + 0x00d2a250);
+    //DrawText2D = (void*)(base_address + 0x003e49c0);
 
     // apply all hooks
     InitDTAHooks();
     InitAutoplayHooks();
     InitSortHooks();
+    InitCameraHooks();
     HOOK(GameRestart);
     HOOK(GetTitle);
     HOOK(GetArtist);
@@ -814,8 +808,7 @@ int32_t attr_public module_start(size_t argc, const void *args)
     HOOK(UpdateColors);
     HOOK(DoSetColor);
     HOOK(GetPadExtraLag);
-    HOOK(ApplyCameraShake);
-    HOOK(IsEmoteCamGroup);
+    //HOOK(DrawText2D);
     //Detour_Construct(&Detour_InSlopWindow, DetourMode_x64);
     //Detour_DetourFunctionspecial(&Detour_InSlopWindow, (uint64_t)InSlopWindow, (void*)(&InSlopWindow_hook));
 
@@ -831,6 +824,7 @@ int32_t attr_public module_stop(size_t argc, const void *args)
     DestroyDTAHooks();
     DestroyAutoplayHooks();
     DestroySortHooks();
+    DestroyCameraHooks();
     UNHOOK(GameRestart);
     UNHOOK(GetTitle);
     UNHOOK(GetArtist);
@@ -840,6 +834,5 @@ int32_t attr_public module_stop(size_t argc, const void *args)
     UNHOOK(UpdateColors);
     UNHOOK(DoSetColor);
     UNHOOK(GetPadExtraLag);
-    UNHOOK(ApplyCameraShake);
     return 0;
 }

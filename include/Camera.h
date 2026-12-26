@@ -1,0 +1,2 @@
+void InitCameraHooks();
+void DestroyCameraHooks();
