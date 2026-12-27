@@ -1,0 +1,2 @@
+void InitGemColorHooks();
+void DestroyGemColorHooks();
