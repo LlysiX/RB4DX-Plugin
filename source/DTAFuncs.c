@@ -14,6 +14,7 @@
 #include <orbis/Sysmodule.h>
 #include "plugin_common.h"
 #include "rb4/data.h"
+#include "Camera.h"
 #include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
@@ -647,6 +648,15 @@ DataNode* DataGetPluginSymVar(DataNode* ret, DataArray* args) {
     return ret;
 }
 
+DataNode* DataSetLensFlare(DataNode* ret, DataArray* args) {
+    DataNode _Arg = (args->mNodes->n[1]);
+    int Arg = DataNodeInt(&_Arg, args);
+    toggle_lens_flare(Arg != 0);
+    ret->mType = kDataInt;
+    ret->mValue.value = 1;
+    return ret;
+}
+
 HOOK_INIT(DataInitFuncs);
 
 void DataInitFuncs_hook() {
@@ -759,9 +769,13 @@ void DataInitFuncs_hook() {
     //symbol version
     Symbol_Ctor(&funcsym, "set_plugin_symvar");
     DataRegisterFunc(funcsym, DataSetPluginSymVar);
-
+    
     Symbol_Ctor(&funcsym, "get_plugin_symvar");
     DataRegisterFunc(funcsym, DataGetPluginSymVar);
+
+    //Lens Flare Toggle
+    Symbol_Ctor(&funcsym, "set_lens_flare");
+    DataRegisterFunc(funcsym, DataSetLensFlare);
 
     //add original dta functions
     HOOK_CONTINUE(DataInitFuncs, void (*)());
