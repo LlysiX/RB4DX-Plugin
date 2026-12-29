@@ -27,8 +27,8 @@ bool IsEmoteCamGroup_hook(void* param_1) {
     if (force == 1)
         return true;
 
-    if (once == 1 && once_played == 0) {
-        set_plugin_var("player_intro_played", 1);
+    if (once == 1 && once_played < 10) {
+        set_plugin_var("player_intro_played", (once_played + 1)); // why do i have to run this 10 times
         return true;
     }
     //HOOK_CONTINUE doesn't work here so I just copied the ghidra pseudocode
