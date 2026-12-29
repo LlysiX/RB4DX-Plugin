@@ -75,6 +75,24 @@ Symbol(*DataNodeForceSym)(DataNode*, DataArray*);
 int (*DataNodeInt)(DataNode*, DataArray*);
 float (*DataNodeFloat)(DataNode*, DataArray*);
 SystemOptions* options;
+static uint8_t* VenueTableLoaded = NULL;
+static void (*LoadVenues)(void) = NULL;
+static bool g_venues_dirty = false;
+
+static void MarkVenuesDirtyIfNeeded(const char* path) {
+    if (!g_venues_dirty && strncmp(path, "settings/venue/", sizeof("settings/venue/") - 1) == 0) {
+        g_venues_dirty = true;
+    }
+}
+
+void ReloadVenuesIfDirty(void) {
+    if (!g_venues_dirty) return;
+    g_venues_dirty = false;
+    if (*VenueTableLoaded == 0) return;
+    *VenueTableLoaded = 0;
+    LoadVenues();
+    final_printf("Reloaded rb_venues.dta\n");
+}
 
 DataNode* DataFileRename(DataNode* ret, DataArray* args) {
     final_printf("renaming file!\n");
@@ -140,6 +158,7 @@ DataNode* DxFileDelete(DataNode* ret, DataArray* args) {
     strcat(__Arg, Argsym.sym);
     char* Arg = __Arg;
     sceKernelUnlink(Arg);
+    MarkVenuesDirtyIfNeeded(Argsym.sym);
     ret->mType = kDataInt;
     ret->mValue.value = 1;
     return ret;
@@ -190,6 +209,7 @@ DataNode* DxWriteNullFile(DataNode* ret, DataArray* args) {
     char* Arg = __Arg;
     int file = open(Arg, O_CREAT, 0777);
     close(file);
+    MarkVenuesDirtyIfNeeded(Argsym.sym);
     ret->mType = kDataInt;
     ret->mValue.value = 1;
     return ret;
@@ -833,6 +853,8 @@ void InitDTAHooks() {
     RBSystemOptionsSave = (void*)(base_address + 0x00d667c0);
     SetFocusByData = (void*)(base_address + 0x008b9540);
     SetFocusByDataIndex = (void*)(base_address + 0x008b8560);
+    VenueTableLoaded = (uint8_t*)(base_address + 0x01b4f358);
+    LoadVenues = (void (*)(void))(base_address + 0x0101c870);
 
     HOOK(DataInitFuncs);
     HOOK(SystemOptionsLoad);
