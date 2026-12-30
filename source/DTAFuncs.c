@@ -75,24 +75,8 @@ Symbol(*DataNodeForceSym)(DataNode*, DataArray*);
 int (*DataNodeInt)(DataNode*, DataArray*);
 float (*DataNodeFloat)(DataNode*, DataArray*);
 SystemOptions* options;
-static uint8_t* VenueTableLoaded = NULL;
-static void (*LoadVenues)(void) = NULL;
-static bool g_venues_dirty = false;
-
-static void MarkVenuesDirtyIfNeeded(const char* path) {
-    if (!g_venues_dirty && strncmp(path, "settings/venue/", sizeof("settings/venue/") - 1) == 0) {
-        g_venues_dirty = true;
-    }
-}
-
-void ReloadVenuesIfDirty(void) {
-    if (!g_venues_dirty) return;
-    g_venues_dirty = false;
-    if (*VenueTableLoaded == 0) return;
-    *VenueTableLoaded = 0;
-    LoadVenues();
-    final_printf("Reloaded rb_venues.dta\n");
-}
+uint8_t* VenueTableLoaded;
+void (*LoadVenues)(void);
 
 DataNode* DataFileRename(DataNode* ret, DataArray* args) {
     final_printf("renaming file!\n");
@@ -158,7 +142,6 @@ DataNode* DxFileDelete(DataNode* ret, DataArray* args) {
     strcat(__Arg, Argsym.sym);
     char* Arg = __Arg;
     sceKernelUnlink(Arg);
-    MarkVenuesDirtyIfNeeded(Argsym.sym);
     ret->mType = kDataInt;
     ret->mValue.value = 1;
     return ret;
@@ -209,7 +192,6 @@ DataNode* DxWriteNullFile(DataNode* ret, DataArray* args) {
     char* Arg = __Arg;
     int file = open(Arg, O_CREAT, 0777);
     close(file);
-    MarkVenuesDirtyIfNeeded(Argsym.sym);
     ret->mType = kDataInt;
     ret->mValue.value = 1;
     return ret;
@@ -667,6 +649,14 @@ DataNode* DataGetPluginSymVar(DataNode* ret, DataArray* args) {
     return ret;
 }
 
+DataNode* DataReloadVenues(DataNode* ret, DataArray* args) {
+    *VenueTableLoaded = 0;
+    LoadVenues();
+    ret->mType = kDataInt;
+    ret->mValue.value = 1;
+    return ret;
+}
+
 HOOK_INIT(DataInitFuncs);
 
 void DataInitFuncs_hook() {
@@ -704,6 +694,8 @@ void DataInitFuncs_hook() {
     // DX: write_file using "/data/GoldHEN/RB4DX/" as root path (always creates blank file)
     Symbol_Ctor(&funcsym, "dx_write_null_file");
     DataRegisterFunc(funcsym, DxWriteNullFile);
+    Symbol_Ctor(&funcsym, "reload_venues");
+    DataRegisterFunc(funcsym, DataReloadVenues);
     // Allow DataForceSym to be called from DTA
     Symbol_Ctor(&funcsym, "force_sym");
     DataRegisterFunc(funcsym, DxForceSym);

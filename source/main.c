@@ -222,7 +222,6 @@ int settingsmasher = 0;
 HOOK_INIT(RBMetaStateGoto);
 
 void RBMetaStateGoto_hook(void* thisMetaState, int state) {
-    ReloadVenuesIfDirty();
     HOOK_CONTINUE(RBMetaStateGoto, void (*)(void*, int), thisMetaState, state);
     if (state == 3 || state == 44 || state == 9)
         settingsmasher = 0;
