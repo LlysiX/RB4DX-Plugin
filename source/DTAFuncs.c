@@ -76,6 +76,8 @@ Symbol(*DataNodeForceSym)(DataNode*, DataArray*);
 int (*DataNodeInt)(DataNode*, DataArray*);
 float (*DataNodeFloat)(DataNode*, DataArray*);
 SystemOptions* options;
+uint8_t* VenueTableLoaded;
+void (*LoadVenues)(void);
 
 DataNode* DataFileRename(DataNode* ret, DataArray* args) {
     final_printf("renaming file!\n");
@@ -657,6 +659,14 @@ DataNode* DataSetLensFlare(DataNode* ret, DataArray* args) {
     return ret;
 }
 
+DataNode* DataReloadVenues(DataNode* ret, DataArray* args) {
+    *VenueTableLoaded = 0;
+    LoadVenues();
+    ret->mType = kDataInt;
+    ret->mValue.value = 1;
+    return ret;
+}
+
 HOOK_INIT(DataInitFuncs);
 
 void DataInitFuncs_hook() {
@@ -694,6 +704,8 @@ void DataInitFuncs_hook() {
     // DX: write_file using "/data/GoldHEN/RB4DX/" as root path (always creates blank file)
     Symbol_Ctor(&funcsym, "dx_write_null_file");
     DataRegisterFunc(funcsym, DxWriteNullFile);
+    Symbol_Ctor(&funcsym, "reload_venues");
+    DataRegisterFunc(funcsym, DataReloadVenues);
     // Allow DataForceSym to be called from DTA
     Symbol_Ctor(&funcsym, "force_sym");
     DataRegisterFunc(funcsym, DxForceSym);
@@ -847,6 +859,8 @@ void InitDTAHooks() {
     RBSystemOptionsSave = (void*)(base_address + 0x00d667c0);
     SetFocusByData = (void*)(base_address + 0x008b9540);
     SetFocusByDataIndex = (void*)(base_address + 0x008b8560);
+    VenueTableLoaded = (uint8_t*)(base_address + 0x01b4f358);
+    LoadVenues = (void (*)(void))(base_address + 0x0101c870);
 
     HOOK(DataInitFuncs);
     HOOK(SystemOptionsLoad);
